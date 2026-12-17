@@ -1,0 +1,9 @@
+[project]
+name = "balatro-solver"
+version = "0.1.0"
+description = "Gold Stake search with a frozen U33550 policy and a public-information Jackdaw adapter"
+requires-python = ">=3.12"
+dependencies = ["numpy>=1.26", "torch>=2.5"]
+
+[tool.uv]
+package = false

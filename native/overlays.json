@@ -1,0 +1,320 @@
+{
+  "crates/jackdaw-core/src/action.rs": {
+    "before": "a1c2dc746db9367e95e92a29dd0e00f44e3cc184a56d4755973e7c7ba61e1aaf",
+    "after": "b1c8f9d8af3012f25a7986302d8b3a10bd93860a8dba2615ae378f9bb42e980e",
+    "edits": [
+      {
+        "start": 13,
+        "stop": 13,
+        "add": [
+          "\n",
+          "// A private, reusable copy. Its partially settled state is never exposed.\n",
+          "#[derive(Default)]\n",
+          "pub struct LowPreview(Option<Game>);\n",
+          "\n",
+          "impl LowPreview {\n",
+          "    pub fn score(&mut self, game: &Game, sorted: Vec<usize>) -> Option<crate::state::LastScore> {\n",
+          "        let trial = match &mut self.0 {\n",
+          "            Some(g) => {\n",
+          "                g.clone_from(game);\n",
+          "                g\n",
+          "            }\n",
+          "            empty => empty.insert(game.clone()),\n",
+          "        };\n",
+          "        trial.set_roll_bound(Some(crate::rng::RollBound::Low));\n",
+          "        trial.trace.clear();\n",
+          "        trial.apply(&Action::PlayHand(sorted)).ok()?;\n",
+          "        trial.settle_to::<true>();\n",
+          "        if trial.rt.unported.is_some() {\n",
+          "            return None;\n",
+          "        }\n",
+          "        trial.gs.sim.last_score\n",
+          "    }\n",
+          "}\n"
+        ]
+      },
+      {
+        "start": 243,
+        "stop": 243,
+        "add": [
+          "    /// The original and the selected destination of Death both remain raised.\n",
+          "    /// A newly created Cryptid card can carry the ability while staying down.\n",
+          "    pub fn bell_required(&self, card: &Card) -> bool {\n",
+          "        card.ability.forced_selection && (self.rt.highlighted.contains(&card.sort_id)\n",
+          "            || (self.rt.highlighted.is_empty() && self.gs.areas.hand().iter()\n",
+          "                .find(|c|c.ability.forced_selection).is_some_and(|c|c.sort_id==card.sort_id)))\n",
+          "    }\n",
+          "\n"
+        ]
+      },
+      {
+        "start": 256,
+        "stop": 257,
+        "add": [
+          "    /// `G.hand.highlighted` for a consumable used on these hand indices: all forced highlights,\n"
+        ]
+      },
+      {
+        "start": 264,
+        "stop": 265,
+        "add": [
+          "        for c in hand.iter().filter(|c| self.bell_required(c)) {\n"
+        ]
+      },
+      {
+        "start": 331,
+        "stop": 338,
+        "add": [
+          "        if self.gs.areas.hand().iter()\n",
+          "            .any(|c| self.bell_required(c) && !ids.contains(&c.sort_id))\n"
+        ]
+      }
+    ]
+  },
+  "crates/jackdaw-core/src/game.rs": {
+    "before": "3ef1349702d41ed0867c18fe4ccd255765808ec188fc5caaee124678f6c67bcf",
+    "after": "5bd1bc2c92001b56422038ec159a338f2b8557c72fe1d01d7e5baf35860e8101",
+    "edits": [
+      {
+        "start": 391,
+        "stop": 391,
+        "add": [
+          "        self.settle_to::<false>()\n",
+          "    }\n",
+          "\n",
+          "    // The pointer needs only the LastScore assigned inside EvaluatePlay.\n",
+          "    // Only a disposable preview may stop here. Ordinary actions always drain.\n",
+          "    pub(crate) fn settle_to<const SCORE_ONLY: bool>(&mut self) {\n"
+        ]
+      },
+      {
+        "start": 399,
+        "stop": 399,
+        "add": [
+          "                    let scored = SCORE_ONLY && matches!(&event, Event::EvaluatePlay);\n"
+        ]
+      },
+      {
+        "start": 400,
+        "stop": 400,
+        "add": [
+          "                    if scored {\n",
+          "                        return;\n",
+          "                    }\n"
+        ]
+      }
+    ]
+  },
+  "crates/jackdaw-core/src/legal.rs": {
+    "before": "e731640bb48218b16175ab130f2e8f747a0bdf2380a8a43c622b19c662c3c9f9",
+    "after": "96b9aaafb2eab7028b8b23f46748e6fa3d1f701b3f97c7cf80f1fbffcc73ec11",
+    "edits": [
+      {
+        "start": 301,
+        "stop": 315,
+        "add": [
+          "        // Include every already locked target, including a Bell card copied by Death.\n",
+          "        let mut first: Vec<usize> = (0..n).filter(|&i| self.bell_required(&hand[i])).collect();\n",
+          "        let size = size.max(first.len());\n",
+          "        for j in 0..n {\n",
+          "            if first.len() == size {break;}\n",
+          "            if !first.contains(&j) {first.push(j);}\n",
+          "        }\n",
+          "        first.sort_unstable();\n"
+        ]
+      }
+    ]
+  },
+  "crates/jackdaw-core/src/rng.rs": {
+    "before": "c0008d8679177bba8347609e817c6961706abb6b89f77a5b7d69a53a13180dab",
+    "after": "6c3e46869fd263a103cbbcaf5dbf965db2f4eddb4685e0ce85975353531bee16",
+    "edits": [
+      {
+        "start": 513,
+        "stop": 513,
+        "add": [
+          "    // Transient. No state persists across the first shop construction.\n",
+          "    pub(crate) offer_roll: Option<f64>,\n",
+          "    pub(crate) record_offer: bool,\n"
+        ]
+      },
+      {
+        "start": 524,
+        "stop": 525,
+        "add": [
+          "            bound: self.bound, offer_roll:self.offer_roll, record_offer:self.record_offer,\n"
+        ]
+      },
+      {
+        "start": 537,
+        "stop": 537,
+        "add": [
+          "        self.offer_roll=source.offer_roll;\n",
+          "        self.record_offer=source.record_offer;\n"
+        ]
+      },
+      {
+        "start": 559,
+        "stop": 560,
+        "add": [
+          "            bound: None, offer_roll: None, record_offer: false,\n"
+        ]
+      },
+      {
+        "start": 575,
+        "stop": 576,
+        "add": [
+          "            bound: None, offer_roll: None, record_offer: false,\n"
+        ]
+      },
+      {
+        "start": 608,
+        "stop": 609,
+        "add": [
+          "            let seed=lua::div(lua::add(*state, hashed), 2.0);\n",
+          "            if self.record_offer {self.offer_roll=Some(seed);}\n",
+          "            return seed;\n"
+        ]
+      },
+      {
+        "start": 620,
+        "stop": 621,
+        "add": [
+          "        let seed=lua::div(lua::add(state, hashed), 2.0);\n",
+          "        if self.record_offer {self.offer_roll=Some(seed);}\n",
+          "        seed\n"
+        ]
+      },
+      {
+        "start": 633,
+        "stop": 634,
+        "add": [
+          "            bound: None, offer_roll: None, record_offer: false,\n"
+        ]
+      }
+    ]
+  },
+  "crates/jackdaw-core/src/shop.rs": {
+    "before": "6ac00b6cfec80000e7dbc27b1049c6aba990de8ada78c5308494d8cf3db956db",
+    "after": "2e4db023595c85d11e82fa4fe4882f8b47a9b193ea126a39c95af02be367c9fa",
+    "edits": [
+      {
+        "start": 78,
+        "stop": 78,
+        "add": [
+          "        self.gs.rng.offer_roll=None;\n",
+          "        self.gs.rng.record_offer=!self.gs.first_shop_buffoon;\n"
+        ]
+      },
+      {
+        "start": 101,
+        "stop": 101,
+        "add": [
+          "        self.gs.rng.record_offer=false;\n",
+          "        self.gs.rng.offer_roll=None;\n"
+        ]
+      },
+      {
+        "start": 167,
+        "stop": 169,
+        "add": [
+          "            if key==\"shop_pack\" && let Some(seed)=self.gs.rng.offer_roll.take() {\n",
+          "                // One seeded offer draw. A Joker's edition is rolled after construction.\n",
+          "                // For other offers the last reseed precedes construction. Card setup\n",
+          "                // uses four draws (three offsets and one rotation), including a voucher.\n",
+          "                let last_nonjoker=self.gs.areas.shop_jokers().last().is_some_and(|c|c.set()!=CenterSet::Joker);\n",
+          "                let cards=usize::from(last_nonjoker)+usize::from(self.gs.current_round.voucher.is_some());\n",
+          "                let mut tw=crate::rng::Tw223::seeded(seed);\n",
+          "                for _ in 0..(1+4*cards) {tw.random();}\n",
+          "                if tw.random_range(1,2)==2 {return centers::P_BUFFOON_NORMAL_2;}\n",
+          "            }\n"
+        ]
+      }
+    ]
+  },
+  "crates/jackdaw-env/src/gym.rs": {
+    "before": "628036884b967402984861eb7bfe367fb9b3fc95eab30c6b1d64b5c4a457f010",
+    "after": "790727008a1fdebb7aad51bc14c3d4af5b623cd43bc58da88a670cdcde924e58",
+    "edits": [
+      {
+        "start": 16,
+        "stop": 17,
+        "add": [
+          "pub(crate) fn entity_source(game: &Game, t: ActionType) -> Cards<'_> {\n"
+        ]
+      },
+      {
+        "start": 24,
+        "stop": 25,
+        "add": [
+          "pub(crate) fn entity_takes(game: &Game, t: ActionType, e: usize, j: usize) -> bool {\n"
+        ]
+      }
+    ]
+  },
+  "crates/jackdaw-env/src/lib.rs": {
+    "before": "a5e777ddce577b5f4091b1764a881b248a1785eb0bc9b893f5f01c60ea18b418",
+    "after": "e9c6bb744ef2608426f2cd356daa9608a2158618644e5164c5fd3975c8cc7d5f",
+    "edits": [
+      {
+        "start": 39,
+        "stop": 39,
+        "add": [
+          "\n",
+          "pub mod vfour;\n",
+          "pub mod red_deck;\n"
+        ]
+      }
+    ]
+  },
+  "crates/jackdaw-env/src/red_deck.rs": {
+    "before": "fef92e2ce1fae9dada29423296eb604298e5c0609693a7ca754d15a5f084517d",
+    "after": "e3d7a57599c43abd9f97b69752cca996fb2ef9a4400d45921bba32c76f66312f",
+    "edits": [
+      {
+        "start": 88,
+        "stop": 89,
+        "add": [
+          "                            let (lo, hi, needs) = consumable_target_info(card);\n"
+        ]
+      },
+      {
+        "start": 96,
+        "stop": 97,
+        "add": [
+          "                                let must = game.gs.areas.hand().iter().enumerate()\n",
+          "                                    .filter(|(_,c)| game.bell_required(c)).map(|(j,_)| j).collect::<Vec<_>>();\n",
+          "                                let forced_ok = must.len()<=hi && must.iter().all(|&f| {\n"
+        ]
+      },
+      {
+        "start": 164,
+        "stop": 166,
+        "add": [
+          "    let forced = if mask.forced_card.is_none() {0u64} else {\n",
+          "        game.gs.areas.hand().iter().enumerate()\n",
+          "            .filter(|(_,c)| game.bell_required(c))\n",
+          "            .fold(0u64,|mask,(j,_)| mask | (1u64<<j))\n",
+          "    };\n",
+          "    let missing = selected.iter().fold(forced, |m,&j| if j<64 {m & !(1u64<<j)}else{m});\n",
+          "    let has_forced = missing==0;\n"
+        ]
+      },
+      {
+        "start": 174,
+        "stop": 175,
+        "add": [
+          "        if selected.len() + (missing.count_ones() as usize) > hi_eff {return;}\n",
+          "        let must_pick_forced = !has_forced && selected.len() + (missing.count_ones() as usize) == hi_eff;\n"
+        ]
+      },
+      {
+        "start": 179,
+        "stop": 180,
+        "add": [
+          "            if must_pick_forced && (missing & (1u64<<j))==0 {\n"
+        ]
+      }
+    ]
+  }
+}

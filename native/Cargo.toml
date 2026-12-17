@@ -1,0 +1,19 @@
+[package]
+name = "gold_jd"
+edition = "2024"
+version = "0.1.0"
+[lib]
+name = "gold_jd"
+crate-type = ["cdylib"]
+path = "bridge.rs"
+[dependencies]
+mimalloc={version="=0.1.52",default-features=false}
+jackdaw-core={path="jd/crates/jackdaw-core"}
+jackdaw-env={path="jd/crates/jackdaw-env"}
+jackdaw-data={path="jd/crates/jackdaw-data"}
+pyo3 = {version="=0.25.1",features=["extension-module"]}
+rayon="=1.12.0"
+serde_json={version="1",features=["float_roundtrip"]}
+[profile.release]
+codegen-units = 12
+opt-level = 3

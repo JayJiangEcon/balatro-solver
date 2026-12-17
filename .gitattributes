@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.rs text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+# Preserve the exact bytes of the two original bridge inputs across platforms.
+native/bridge.rs -text !eol diff whitespace=cr-at-eol
+native/acorn_button.rs -text !eol diff whitespace=cr-at-eol
